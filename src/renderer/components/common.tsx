@@ -1,0 +1,184 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import type { KV, VarEntry } from '@shared/types'
+
+export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }): JSX.Element {
+  useEffect(() => {
+    const h = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [onClose])
+  return (
+    <div className="overlay" onMouseDown={onClose}>
+      <div className={'modal' + (wide ? ' wide' : '')} role="dialog" aria-label={title} onMouseDown={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <b>{title}</b>
+          <button className="icon" onClick={onClose} aria-label="Fechar">
+            ✕
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+export function PromptModal({
+  title,
+  label,
+  initial = '',
+  password,
+  onSubmit,
+  onClose
+}: {
+  title: string
+  label: string
+  initial?: string
+  password?: boolean
+  onSubmit: (v: string) => void
+  onClose: () => void
+}): JSX.Element {
+  const [v, setV] = useState(initial)
+  return (
+    <Modal title={title} onClose={onClose}>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (v.trim()) onSubmit(v)
+        }}
+      >
+        <label>
+          {label}
+          <input autoFocus type={password ? 'password' : 'text'} value={v} onChange={(e) => setV(e.target.value)} />
+        </label>
+        <div className="row end">
+          <button type="button" onClick={onClose}>
+            Cancelar
+          </button>
+          <button className="primary" type="submit">
+            OK
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+/** Tabela de pares chave-valor com checkbox de ativação. */
+export function KVEditor({
+  rows,
+  onChange,
+  keyPlaceholder = 'chave',
+  valuePlaceholder = 'valor'
+}: {
+  rows: KV[]
+  onChange: (rows: KV[]) => void
+  keyPlaceholder?: string
+  valuePlaceholder?: string
+}): JSX.Element {
+  const set = (i: number, p: Partial<KV>): void => onChange(rows.map((r, j) => (j === i ? { ...r, ...p } : r)))
+  return (
+    <div className="kv">
+      {rows.map((r, i) => (
+        <div className="kv-row" key={i}>
+          <input type="checkbox" checked={r.enabled} onChange={(e) => set(i, { enabled: e.target.checked })} aria-label="Ativar" />
+          <input placeholder={keyPlaceholder} value={r.key} onChange={(e) => set(i, { key: e.target.value })} />
+          <input placeholder={valuePlaceholder} value={r.value} onChange={(e) => set(i, { value: e.target.value })} />
+          <button className="icon" onClick={() => onChange(rows.filter((_, j) => j !== i))} aria-label="Remover">
+            ✕
+          </button>
+        </div>
+      ))}
+      <button className="link" onClick={() => onChange([...rows, { key: '', value: '', enabled: true }])}>
+        + Adicionar
+      </button>
+    </div>
+  )
+}
+
+/** Editor de variáveis, com opção de segredo (criptografado em disco). */
+export function VarEditor({ rows, onChange }: { rows: VarEntry[]; onChange: (rows: VarEntry[]) => void }): JSX.Element {
+  const set = (i: number, p: Partial<VarEntry>): void => onChange(rows.map((r, j) => (j === i ? { ...r, ...p } : r)))
+  return (
+    <div className="kv">
+      <div className="kv-row head">
+        <span />
+        <span>Variável</span>
+        <span>Valor</span>
+        <span title="Armazenado criptografado (AES-256-GCM)">Secreto</span>
+        <span />
+      </div>
+      {rows.map((r, i) => (
+        <div className="kv-row var" key={i}>
+          <input type="checkbox" checked={r.enabled} onChange={(e) => set(i, { enabled: e.target.checked })} aria-label="Ativar" />
+          <input placeholder="nome" value={r.key} onChange={(e) => set(i, { key: e.target.value })} />
+          <input
+            placeholder={r.locked ? '🔒 bloqueado' : 'valor'}
+            type={r.secret && !r.locked ? 'password' : 'text'}
+            disabled={r.locked}
+            value={r.locked ? '' : r.value}
+            onChange={(e) => set(i, { value: e.target.value })}
+          />
+          <input type="checkbox" checked={!!r.secret} disabled={r.locked} onChange={(e) => set(i, { secret: e.target.checked })} aria-label="Secreto" />
+          <button className="icon" onClick={() => onChange(rows.filter((_, j) => j !== i))} aria-label="Remover">
+            ✕
+          </button>
+        </div>
+      ))}
+      <button className="link" onClick={() => onChange([...rows, { key: '', value: '', enabled: true }])}>
+        + Adicionar variável
+      </button>
+    </div>
+  )
+}
+
+/** Pede senha (com confirmação ao criar) — usado no compartilhamento criptografado. */
+export function PasswordModal({
+  title,
+  hint,
+  confirm,
+  onSubmit,
+  onClose
+}: {
+  title: string
+  hint: string
+  confirm?: boolean
+  onSubmit: (password: string) => void
+  onClose: () => void
+}): JSX.Element {
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
+  const tooShort = confirm && pw.length < 8
+  const mismatch = confirm && pw !== pw2
+  return (
+    <Modal title={title} onClose={onClose}>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (pw && !tooShort && !mismatch) onSubmit(pw)
+        }}
+      >
+        <small className="muted">{hint}</small>
+        <label>
+          Senha
+          <input autoFocus type="password" value={pw} onChange={(e) => setPw(e.target.value)} />
+        </label>
+        {confirm && (
+          <label>
+            Confirmar senha
+            <input type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} />
+          </label>
+        )}
+        {confirm && pw && tooShort && <small className="warn">Mínimo de 8 caracteres.</small>}
+        {confirm && pw2 && mismatch && <small className="warn">As senhas não coincidem.</small>}
+        <div className="row end">
+          <button type="button" onClick={onClose}>Cancelar</button>
+          <button className="primary" type="submit" disabled={!pw || !!tooShort || !!mismatch}>OK</button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
