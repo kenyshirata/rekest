@@ -1,5 +1,5 @@
-import type { BodyType, KV, Method, RequestModel, VarEntry } from './types'
-import { emptyRequest, METHODS } from './types'
+import type { BodyType, KV, RequestModel, VarEntry } from './types'
+import { emptyRequest, isMethodToken } from './types'
 
 export type ImportNode =
   | { type: 'folder'; name: string; children: ImportNode[] }
@@ -27,7 +27,7 @@ function convertRequest(item: any): RequestModel {
   const req = emptyRequest()
   req.name = String(item.name ?? 'Requisição')
   const m = String(r.method ?? 'GET').toUpperCase()
-  req.method = (METHODS as string[]).includes(m) ? (m as Method) : 'GET'
+  req.method = isMethodToken(m) ? m : 'GET'
   if (typeof r.url === 'string') req.url = r.url
   else if (r.url) {
     const raw: string = r.url.raw ?? ''

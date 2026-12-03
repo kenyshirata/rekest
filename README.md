@@ -35,20 +35,49 @@ Ferramenta desktop de **teste de API e interceptação HTTP com prioridade local
 **Workspace e Git**
 - Commit e push do workspace diretamente no app
 
+**Interface**
+- Barra de título própria com menus (Arquivo, Editar, Exibir, Requisição, Proxy, Ajuda) e barra de atividades à esquerda
+- Seletor de método com cores por método e métodos customizados (ex.: `PURGE`)
+- 8 temas (Escuro, Claro, Meia-noite, Dracula, Nord, Monokai, Solarized claro, Alto contraste) ou seguir o sistema
+- 7 opções de ícone do app em Configurações › Aparência
+
+**Atualizações**
+- Atualização automática via GitHub Releases (Configurações › Atualizações): verificar, baixar, instalar ao fechar
+- Novidades de cada versão exibidas no app
+
 ## Instalação e uso
 
-Requisitos: Node.js 20+ (testado com 22) e npm.
+Baixe o instalador na página de [Releases](https://github.com/kenyshirata/rekest/releases) (Windows `.exe`, macOS `.dmg`, Linux `.AppImage`).
+
+Para rodar a partir do código — requisitos: Node.js 20+ (testado com 22) e npm.
 
 ```bash
 npm install
 npm run dev                  # modo desenvolvimento
 npm run build && npm start   # build de produção + execução
-npm run dist                 # gera instalador com electron-builder
+npm run dist                 # gera o instalador local em release/ (sem publicar)
+npm run icons -- <id>        # regenera build/icon.png a partir de resources/icons/<id>.svg
 npm test                     # testes unitários
 npm run typecheck            # checagem de tipos
 ```
 
 Na primeira execução o app pede a pasta do workspace.
+
+Se o Electron não abrir após um `npm install` limpo ("Electron uninstall"), rode `node node_modules/electron/install.js`.
+
+## Atalhos
+
+| Ação | Atalho |
+|---|---|
+| Enviar requisição | `Ctrl/⌘ + Enter` |
+| Salvar | `Ctrl/⌘ + S` |
+| Nova requisição / nova coleção | `Ctrl/⌘ + N` / `Ctrl/⌘ + Shift + N` |
+| Duplicar / fechar aba | `Ctrl/⌘ + D` / `Ctrl/⌘ + W` |
+| Cliente de API / Proxy & Mock | `Ctrl/⌘ + 1` / `Ctrl/⌘ + 2` |
+| Barra lateral | `Ctrl/⌘ + B` |
+| Variáveis e ambientes | `Ctrl/⌘ + Shift + E` |
+| Iniciar/parar proxy | `Ctrl/⌘ + Shift + P` |
+| Configurações | `Ctrl/⌘ + ,` |
 
 ## Estrutura do workspace
 
@@ -84,13 +113,15 @@ O proxy escuta somente em `127.0.0.1`, e a chave privada do certificado fica for
 
 ```
 src/
-├─ main/       # processo principal: IPC, storage, criptografia, HTTP, Git
+├─ main/       # processo principal: IPC, storage, criptografia, HTTP, Git, atualizações
 │  ├─ proxy/   # gerenciador + worker (utility process) do proxy MITM
 │  └─ storage/ # workspace em disco, senha mestra, compartilhamento .rekest
 ├─ preload/    # ponte IPC com whitelist
-├─ renderer/   # React: componentes, stores (Zustand), páginas
+├─ renderer/   # React: componentes, stores (Zustand), páginas, temas, comandos/menus
 └─ shared/     # tipos e lógica pura (variáveis, regras, payload, Postman)
-tests/         # testes unitários e de integração (e2e)
+resources/icons/  # ícones do app (SVG)
+build/icon.png    # ícone do instalador (gerado por npm run icons)
+tests/            # testes unitários e de integração (e2e)
 ```
 
 ## Testes
@@ -104,8 +135,20 @@ npx electron tests/e2e/proxy-e2e.cjs   # proxy + Mock reais
 node tests/e2e/ui-e2e.cjs              # app real dirigido via CDP
 ```
 
+## Publicando uma versão
+
+1. Atualize `version` no `package.json` e adicione a seção `## [x.y.z]` no `CHANGELOG.md`.
+2. Faça commit e envie uma tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+3. O workflow `.github/workflows/release.yml` cria o release com as notas do CHANGELOG, gera os instaladores de Windows, macOS e Linux e publica. Os apps instalados recebem a atualização na próxima verificação.
+
 ## Limitações conhecidas
+
+- Os instaladores não são assinados: o Windows SmartScreen e o macOS Gatekeeper mostram aviso na instalação, e a atualização automática no macOS exige app assinado
 
 - A interceptação HTTPS ainda não tem teste automatizado
 - `form-data` envia apenas campos de texto (sem upload de arquivos)
 - Mock não altera o corpo de respostas reais (apenas responde no lugar do servidor)
+
+## Licença
+
+[MIT](LICENSE)

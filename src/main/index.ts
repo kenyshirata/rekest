@@ -1,7 +1,8 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, shell } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Environment, RequestModel, Rule, SendPayload, Settings, VarEntry } from '../shared/types'
+import type { AppInfo, Environment, RequestModel, Rule, SendPayload, Settings, VarEntry } from '../shared/types'
+import { REPO_URL } from '../shared/types'
 import { fromPostman, toPostman } from '../shared/postman'
 import { INVOKE_CHANNELS } from '../shared/ipc'
 import { Workspace } from './storage/workspace'
@@ -9,9 +10,10 @@ import { hasMaster, isUnlocked, unlock } from './storage/crypto'
 import { sendRequest } from './http'
 import { ProxyManager } from './proxy/manager'
 import { decryptCollection, encryptCollection } from './storage/share'
+import { fetchReleaseNotes, Updater } from './updater'
 import { gitCommit, gitInit, gitPush, gitStatus } from './git'
 
-const defaults: Settings = { workspace: null, theme: 'dark', proxyPort: 8281, persistHistory: false, activeEnv: null }
+const defaults: Settings = { workspace: null, theme: 'dark', appIcon: 'bolt', autoUpdate: true, proxyPort: 8281, persistHistory: false, activeEnv: null }
 let settings: Settings = defaults
 let ws: Workspace | null = null
 let win: BrowserWindow | null = null
@@ -43,6 +45,39 @@ const emit = (channel: string, payload: unknown): void => {
 }
 
 const proxy = new ProxyManager((c, p) => emit(c, p))
+let updater: Updater
+
+const TITLEBAR_HEIGHT = 36
+const isMac = process.platform === 'darwin'
+
+/** Links externos permitidos: o renderer só escolhe a chave, nunca a URL. */
+const LINKS: Record<string, string> = {
+  repo: REPO_URL,
+  issues: `${REPO_URL}/issues/new`,
+  releases: `${REPO_URL}/releases`
+}
+
+/** Ações dos menus que precisam do processo principal. */
+function appAction(action: string): void {
+  const wc = win?.webContents
+  if (!win || !wc) return
+  switch (action) {
+    case 'undo': return wc.undo()
+    case 'redo': return wc.redo()
+    case 'cut': return wc.cut()
+    case 'copy': return wc.copy()
+    case 'paste': return wc.paste()
+    case 'selectAll': return wc.selectAll()
+    case 'zoomIn': return wc.setZoomLevel(Math.min(wc.getZoomLevel() + 0.5, 4))
+    case 'zoomOut': return wc.setZoomLevel(Math.max(wc.getZoomLevel() - 0.5, -3))
+    case 'zoomReset': return wc.setZoomLevel(0)
+    case 'reload': return wc.reload()
+    case 'devtools': return wc.toggleDevTools()
+    case 'fullscreen': return win.setFullScreen(!win.isFullScreen())
+    case 'minimize': return win.minimize()
+    case 'quit': return app.quit()
+  }
+}
 
 const needWs = (): Workspace => {
   if (!ws) throw new Error('Nenhum workspace aberto')
@@ -58,6 +93,7 @@ function registerIpc(): void {
   h('settings:set', (patch: Partial<Settings>) => {
     settings = { ...settings, ...patch, workspace: settings.workspace }
     saveSettings()
+    if ('autoUpdate' in patch) updater.configure(settings.autoUpdate)
     return settings
   })
 
@@ -148,6 +184,31 @@ function registerIpc(): void {
     return r.canceled ? null : r.filePaths[0]
   })
 
+  h('app:info', (): AppInfo => ({ version: app.getVersion(), platform: process.platform, packaged: app.isPackaged, repoUrl: REPO_URL }))
+  h('app:action', (action: string) => appAction(action))
+  h('app:openLink', (key: string) => {
+    if (LINKS[key]) void shell.openExternal(LINKS[key])
+  })
+  h('window:setOverlay', (o: { color: string; symbolColor: string }) => {
+    const hex = /^#[0-9a-f]{6}$/i
+    if (!win || isMac || !hex.test(o.color) || !hex.test(o.symbolColor)) return
+    win.setTitleBarOverlay({ color: o.color, symbolColor: o.symbolColor, height: TITLEBAR_HEIGHT })
+    win.setBackgroundColor(o.color)
+  })
+  h('window:setIcon', (dataUrl: string) => {
+    if (!win || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png;base64,') || dataUrl.length > 2_000_000) return
+    const img = nativeImage.createFromDataURL(dataUrl)
+    if (img.isEmpty()) return
+    if (isMac) app.dock?.setIcon(img)
+    else win.setIcon(img)
+  })
+
+  h('update:status', () => updater.getStatus())
+  h('update:check', () => updater.check())
+  h('update:download', () => updater.download())
+  h('update:install', () => updater.install())
+  h('update:changelog', () => fetchReleaseNotes())
+
   h('git:status', () => gitStatus(needWs().root))
   h('git:init', () => gitInit(needWs().root))
   h('git:commit', (msg: string) => gitCommit(needWs().root, msg))
@@ -162,6 +223,11 @@ function createWindow(): void {
     minHeight: 560,
     backgroundColor: '#1e1f22',
     title: 'Rekest',
+    // barra de título própria; no Windows/Linux os botões nativos ficam sobrepostos à direita
+    titleBarStyle: 'hidden',
+    ...(isMac
+      ? { trafficLightPosition: { x: 12, y: 11 } }
+      : { titleBarOverlay: { color: '#26282c', symbolColor: '#e4e6ea', height: TITLEBAR_HEIGHT } }),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -169,7 +235,6 @@ function createWindow(): void {
       sandbox: true
     }
   })
-  win.setMenuBarVisibility(false)
   // links externos abrem no navegador do sistema; a janela nunca navega para fora do app
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//.test(url)) shell.openExternal(url)
@@ -188,6 +253,10 @@ function createWindow(): void {
 
 app.whenReady().then(() => {
   loadSettings()
+  // no macOS o menu nativo é mantido (atalhos de edição); nos demais, os menus ficam na barra própria
+  Menu.setApplicationMenu(isMac ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null)
+  updater = new Updater((s) => emit('update:status', s))
+  updater.configure(settings.autoUpdate)
   if (settings.workspace && existsSync(settings.workspace)) openWorkspace(settings.workspace)
   registerIpc()
   createWindow()

@@ -1,5 +1,9 @@
-export type Method = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' | 'HEAD' | 'OPTIONS'
-export const METHODS: Method[] = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']
+export type StandardMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS'
+/** Métodos padrão ou customizados (qualquer token HTTP válido, ex.: PURGE, PROPFIND). */
+export type Method = StandardMethod | (string & {})
+export const METHODS: StandardMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
+/** Token de método HTTP (RFC 9110), normalizado em maiúsculas. */
+export const isMethodToken = (m: string): boolean => /^[A-Z0-9!#$%&'*+.^_`|~-]{1,32}$/.test(m)
 
 export interface KV {
   key: string
@@ -111,7 +115,11 @@ export interface ProxyState {
 
 export interface Settings {
   workspace: string | null
-  theme: 'dark' | 'light'
+  /** id de tema (ver renderer/themes.ts) ou 'system' */
+  theme: string
+  /** id do ícone do app (ver resources/icons) */
+  appIcon: string
+  autoUpdate: boolean
   proxyPort: number
   persistHistory: boolean
   activeEnv: string | null
@@ -160,3 +168,31 @@ export const emptyRule = (): Rule => ({
   redirectUrl: '',
   filePath: ''
 })
+
+export type UpdateState = 'idle' | 'checking' | 'available' | 'not-available' | 'downloading' | 'downloaded' | 'error' | 'unsupported'
+
+export interface UpdateStatus {
+  state: UpdateState
+  version?: string
+  percent?: number
+  error?: string
+  checkedAt?: number
+}
+
+export interface ReleaseNote {
+  version: string
+  name: string
+  date: string
+  body: string
+  url: string
+}
+
+export interface AppInfo {
+  version: string
+  platform: string
+  packaged: boolean
+  repoUrl: string
+}
+
+export const REPO = { owner: 'kenyshirata', name: 'rekest' }
+export const REPO_URL = `https://github.com/${REPO.owner}/${REPO.name}`

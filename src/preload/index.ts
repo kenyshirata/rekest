@@ -5,6 +5,7 @@ const invokeOk = new Set<string>(INVOKE_CHANNELS)
 const eventOk = new Set<string>(EVENT_CHANNELS)
 
 const api = {
+  platform: process.platform,
   invoke: (channel: string, ...args: unknown[]): Promise<unknown> => {
     if (!invokeOk.has(channel)) return Promise.reject(new Error(`Canal IPC não permitido: ${channel}`))
     return ipcRenderer.invoke(channel, ...args)

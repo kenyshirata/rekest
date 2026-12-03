@@ -34,13 +34,23 @@ export const INVOKE_CHANNELS = [
   'proxy:state',
   'proxy:openCa',
   'dialog:pickFile',
+  'app:info',
+  'app:action',
+  'app:openLink',
+  'window:setOverlay',
+  'window:setIcon',
+  'update:status',
+  'update:check',
+  'update:download',
+  'update:install',
+  'update:changelog',
   'git:status',
   'git:init',
   'git:commit',
   'git:push'
 ] as const
 
-export const EVENT_CHANNELS = ['proxy:log', 'proxy:hit', 'proxy:state', 'menu:action'] as const
+export const EVENT_CHANNELS = ['proxy:log', 'proxy:hit', 'proxy:state', 'update:status'] as const
 
 export type InvokeChannel = (typeof INVOKE_CHANNELS)[number]
 export type EventChannel = (typeof EVENT_CHANNELS)[number]

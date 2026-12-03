@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
-import { METHODS, type BodyType, type KV, type Method } from '@shared/types'
+import type { BodyType, KV } from '@shared/types'
 import { buildPayload } from '@shared/payload'
 import { hasVars } from '@shared/vars'
 import { useApp, type Tab } from '../stores/app'
 import { KVEditor } from './common'
+import { MethodSelect } from './MethodSelect'
 
 type Section = 'params' | 'headers' | 'body' | 'auth'
 
@@ -40,11 +41,7 @@ export function RequestBuilder({ tab }: { tab: Tab }): JSX.Element {
   return (
     <div className="builder">
       <div className="urlbar">
-        <select className={'method m-' + r.method} value={r.method} onChange={(e) => patchReq(tab.id, { method: e.target.value as Method })} aria-label="Método">
-          {METHODS.map((m) => (
-            <option key={m}>{m}</option>
-          ))}
-        </select>
+        <MethodSelect className="method" value={r.method} onChange={(method) => patchReq(tab.id, { method })} />
         <input
           className="url"
           placeholder="https://api.exemplo.com/recurso  ou  {{base_url}}/recurso"

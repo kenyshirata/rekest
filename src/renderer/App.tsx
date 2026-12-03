@@ -5,6 +5,10 @@ import { Sidebar } from './components/Sidebar'
 import { RequestBuilder } from './components/RequestBuilder'
 import { ResponseViewer } from './components/ResponseViewer'
 import { Modal } from './components/common'
+import { methodClass, methodShort } from './components/MethodSelect'
+import { ActivityBar, TitleBar } from './components/TitleBar'
+import { handleShortcut } from './commands'
+import { iconSvg } from './icons'
 import { ProxyPage } from './pages/ProxyPage'
 import { SettingsPage } from './pages/SettingsPage'
 
@@ -67,7 +71,7 @@ function SaveDialog(): JSX.Element | null {
   )
 }
 
-function ClientView(): JSX.Element {
+function ClientView({ sidebar }: { sidebar: boolean }): JSX.Element {
   const { tabs, activeTabId, setActive, closeTab, newTab } = useApp()
   const tab = tabs.find((t) => t.id === activeTabId)
   const [split, setSplit] = useState(50)
@@ -89,12 +93,12 @@ function ClientView(): JSX.Element {
 
   return (
     <div className="client">
-      <Sidebar />
+      {sidebar && <Sidebar />}
       <main className="main">
         <div className="tabs" role="tablist">
           {tabs.map((t) => (
             <div key={t.id} role="tab" aria-selected={t.id === activeTabId} className={'tab' + (t.id === activeTabId ? ' active' : '')} onClick={() => setActive(t.id)}>
-              <span className={'m m-' + t.req.method}>{t.req.method.slice(0, 4)}</span>
+              <span className={methodClass(t.req.method)}>{methodShort(t.req.method)}</span>
               <span className="label">{t.req.name || t.req.url || 'Sem título'}</span>
               {t.dirty && <span className="dot" title="Não salvo">●</span>}
               <button
@@ -132,64 +136,80 @@ function ClientView(): JSX.Element {
   )
 }
 
+function AboutModal(): JSX.Element | null {
+  const { about, setAbout, info, settings } = useApp()
+  if (!about) return null
+  return (
+    <Modal title="Sobre o Rekest" onClose={() => setAbout(false)}>
+      <div className="about">
+        <span className="about-icon" dangerouslySetInnerHTML={{ __html: iconSvg(settings.appIcon) }} />
+        <h2>Rekest</h2>
+        <div className="muted">Versão {info?.version}</div>
+        <p>Teste de APIs e interceptação HTTP, local primeiro.</p>
+        <div className="row">
+          <button onClick={() => api.openLink('repo')}>GitHub</button>
+          <button onClick={() => api.openLink('releases')}>Versões</button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
 export default function App(): JSX.Element {
-  const { ready, init, view, setView, settings, proxy, toast, chooseWorkspace } = useApp()
+  const { ready, init, view, settings, proxy, toast, chooseWorkspace, sidebarVisible, update } = useApp()
 
   useEffect(() => {
     void init()
   }, [init])
 
   useEffect(() => {
-    const h = (e: KeyboardEvent): void => {
-      if (!(e.ctrlKey || e.metaKey)) return
-      const s = useApp.getState()
-      if (e.key === 'Enter' && s.activeTabId) {
-        e.preventDefault()
-        void s.send(s.activeTabId)
-      } else if (e.key.toLowerCase() === 's' && s.activeTabId) {
-        e.preventDefault()
-        s.requestSave(s.activeTabId)
-      }
-    }
+    const h = (e: KeyboardEvent): void => void handleShortcut(e)
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
   }, [])
 
-  if (!ready) return <div className="empty">Carregando…</div>
-
-  if (!settings.workspace) {
-    return (
-      <div className="welcome">
-        <h1>Rekest</h1>
-        <p>Teste de APIs e interceptação HTTP, local primeiro. Escolha a pasta do workspace — tudo será salvo ali como arquivos de texto.</p>
-        <button className="primary" onClick={chooseWorkspace}>Escolher pasta do workspace…</button>
-        {toast && <div className={'toast' + (toast.error ? ' error' : '')}>{toast.text}</div>}
-      </div>
-    )
-  }
-
-  return (
-    <div className="app">
-      <header className="topbar">
-        <b className="brand">Rekest</b>
-        <nav>
-          <button className={view === 'client' ? 'active' : ''} onClick={() => setView('client')}>Cliente de API</button>
-          <button className={view === 'proxy' ? 'active' : ''} onClick={() => setView('proxy')}>Proxy &amp; Mock</button>
-          <button className={view === 'settings' ? 'active' : ''} onClick={() => setView('settings')}>Configurações</button>
-        </nav>
-      </header>
+  const body = !ready ? (
+    <div className="empty">Carregando…</div>
+  ) : !settings.workspace ? (
+    <div className="welcome">
+      <span className="about-icon" dangerouslySetInnerHTML={{ __html: iconSvg(settings.appIcon) }} />
+      <h1>Rekest</h1>
+      <p>Teste de APIs e interceptação HTTP, local primeiro. Escolha a pasta do workspace — tudo será salvo ali como arquivos de texto.</p>
+      <button className="primary" onClick={chooseWorkspace}>Escolher pasta do workspace…</button>
+    </div>
+  ) : (
+    <>
       <div className="content">
-        {view === 'client' && <ClientView />}
+        <ActivityBar />
+        {view === 'client' && <ClientView sidebar={sidebarVisible} />}
         {view === 'proxy' && <ProxyPage />}
         {view === 'settings' && <SettingsPage />}
       </div>
       <footer className="statusbar">
         <span className={'dotp ' + (proxy.running ? 'on' : '')} />
-        <span>{proxy.running ? `Proxy ativo em :${proxy.port}` : 'Proxy parado'}</span>
+        <span>{proxy.running ? `Proxy ativo em 127.0.0.1:${proxy.port}` : 'Proxy parado'}</span>
+        {update.state === 'downloaded' && (
+          <button className="link status-link" onClick={() => api.installUpdate()}>
+            Atualização {update.version} pronta · reiniciar
+          </button>
+        )}
+        {update.state === 'available' && (
+          <button className="link status-link" onClick={() => useApp.setState({ view: 'settings', settingsSection: 'updates' })}>
+            Nova versão {update.version} disponível
+          </button>
+        )}
         <span className="spacer" />
         <span title="Workspace">{settings.workspace}</span>
       </footer>
       <SaveDialog />
+    </>
+  )
+
+  return (
+    <div className="app">
+      <TitleBar />
+      {body}
+      <AboutModal />
       {toast && <div className={'toast' + (toast.error ? ' error' : '')}>{toast.text}</div>}
     </div>
   )

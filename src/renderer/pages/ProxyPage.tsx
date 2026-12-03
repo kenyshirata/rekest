@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { emptyRule, METHODS, type ProxyLogEntry, type Rule } from '@shared/types'
 import { useApp } from '../stores/app'
 import { api } from '../api'
 import { KVEditor, Modal } from '../components/common'
+import { MethodSelect, methodClass } from '../components/MethodSelect'
 
 function SetupInfo(): JSX.Element {
   const { proxy, settings } = useApp()
@@ -42,12 +43,7 @@ function RuleEditor({ rule, onClose }: { rule: Rule; onClose: () => void }): JSX
           <input value={r.name} onChange={(e) => p('name', e.target.value)} />
         </label>
         <div className="row">
-          <select value={r.method} onChange={(e) => p('method', e.target.value as Rule['method'])} aria-label="Método">
-            <option>ANY</option>
-            {METHODS.map((m) => (
-              <option key={m}>{m}</option>
-            ))}
-          </select>
+          <MethodSelect value={r.method} options={['ANY', ...METHODS]} onChange={(m) => p('method', m)} />
           <select value={r.matchType} onChange={(e) => p('matchType', e.target.value as Rule['matchType'])} aria-label="Tipo de correspondência">
             <option value="wildcard">Curinga (*)</option>
             <option value="regex">Regex</option>
@@ -146,6 +142,12 @@ export function ProxyPage(): JSX.Element {
   const [editing, setEditing] = useState<Rule | null>(null)
   const [detail, setDetail] = useState<ProxyLogEntry | null>(null)
   const [filter, setFilter] = useState('')
+  const uiRequest = useApp((s) => s.uiRequest)
+  useEffect(() => {
+    if (uiRequest?.kind !== 'newRule') return
+    setEditing(emptyRule())
+    useApp.setState({ uiRequest: null })
+  }, [uiRequest])
   const shown = useMemo(() => logs.filter((l) => !filter || l.url.toLowerCase().includes(filter.toLowerCase())), [logs, filter])
 
   return (
@@ -207,7 +209,7 @@ export function ProxyPage(): JSX.Element {
               <tbody>
                 {shown.map((l) => (
                   <tr key={l.id} className={l.ruleId ? 'mocked' : ''} onClick={() => setDetail(l)}>
-                    <td className={'m m-' + l.method}>{l.method}</td>
+                    <td className={methodClass(l.method)}>{l.method}</td>
                     <td className="url-cell" title={l.url}>{l.url}</td>
                     <td className={'st ' + (l.error ? 's5' : (l.status ?? 0) >= 400 ? 's4' : 's2')}>{l.error ? 'ERR' : l.status ?? '…'}</td>
                     <td>{l.durationMs ?? ''}{l.durationMs != null && ' ms'}</td>

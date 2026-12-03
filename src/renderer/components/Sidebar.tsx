@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { TreeNode } from '@shared/types'
 import { emptyRequest } from '@shared/types'
 import { useApp } from '../stores/app'
+import { methodClass, methodShort } from './MethodSelect'
 import { api } from '../api'
 import { PasswordModal, PromptModal } from './common'
 import { VariablesModal } from './VariablesModal'
@@ -13,9 +14,20 @@ export function Sidebar(): JSX.Element {
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const [prompt, setPrompt] = useState<Prompt>(null)
   const [vars, setVars] = useState(false)
+  const uiRequest = useApp((s) => s.uiRequest)
   const [dragOver, setDragOver] = useState<string | null>(null)
   const [showHistory, setShowHistory] = useState(false)
   const [share, setShare] = useState<{ kind: 'export'; node: TreeNode } | { kind: 'import' } | null>(null)
+
+  // diálogos pedidos pelos menus da barra de título
+  useEffect(() => {
+    if (!uiRequest) return
+    if (uiRequest.kind === 'newCollection') setPrompt({ kind: 'folder' })
+    else if (uiRequest.kind === 'importShare') setShare({ kind: 'import' })
+    else if (uiRequest.kind === 'vars') setVars(true)
+    else return
+    useApp.setState({ uiRequest: null })
+  }, [uiRequest])
 
   const run = async (fn: () => Promise<unknown>): Promise<void> => {
     try {
@@ -62,7 +74,7 @@ export function Sidebar(): JSX.Element {
           onDrop={(e) => isFolder && onDrop(n, e)}
           onClick={() => (isFolder ? setOpen((o) => ({ ...o, [n.id]: !expanded })) : openNode(n))}
         >
-          {isFolder ? <span className="caret">{expanded ? '▾' : '▸'}</span> : <span className={'m m-' + n.request?.method}>{n.request?.method.slice(0, 4)}</span>}
+          {isFolder ? <span className="caret">{expanded ? '▾' : '▸'}</span> : <span className={methodClass(n.request?.method ?? 'GET')}>{methodShort(n.request?.method ?? 'GET')}</span>}
           <span className="label">{n.name}</span>
           <span className="actions" onClick={(e) => e.stopPropagation()}>
             {isFolder && (
@@ -130,7 +142,7 @@ export function Sidebar(): JSX.Element {
             {history.length === 0 && <div className="muted pad">Sem histórico ainda.</div>}
             {history.map((h) => (
               <div key={h.id} className="node" onClick={() => newTab(structuredClone(h.request))} title={h.url}>
-                <span className={'m m-' + h.method}>{h.method.slice(0, 4)}</span>
+                <span className={methodClass(h.method)}>{methodShort(h.method)}</span>
                 <span className="label">{h.url.replace(/^https?:\/\//, '')}</span>
                 <span className={'hs ' + (h.status >= 400 ? 's4' : 's2')}>{h.status}</span>
               </div>

@@ -1,4 +1,7 @@
 import type {
+  AppInfo,
+  ReleaseNote,
+  UpdateStatus,
   Environment,
   GitStatus,
   HistoryItem,
@@ -16,6 +19,7 @@ import type {
 declare global {
   interface Window {
     api: {
+      platform: string
       invoke: (channel: string, ...args: unknown[]) => Promise<unknown>
       on: (channel: string, cb: (payload: unknown) => void) => () => void
     }
@@ -58,6 +62,17 @@ export const api = {
   proxyState: () => call<ProxyState>('proxy:state'),
   openCa: () => call<string>('proxy:openCa'),
   pickFile: () => call<string | null>('dialog:pickFile'),
+  appInfo: () => call<AppInfo>('app:info'),
+  action: (a: string) => call<void>('app:action', a),
+  openLink: (key: 'repo' | 'issues' | 'releases') => call<void>('app:openLink', key),
+  setOverlay: (color: string, symbolColor: string) => call<void>('window:setOverlay', { color, symbolColor }),
+  setIcon: (dataUrl: string) => call<void>('window:setIcon', dataUrl),
+  updateStatus: () => call<UpdateStatus>('update:status'),
+  checkUpdate: () => call<UpdateStatus>('update:check'),
+  downloadUpdate: () => call<void>('update:download'),
+  installUpdate: () => call<void>('update:install'),
+  changelog: () => call<ReleaseNote[]>('update:changelog'),
+  onUpdate: (cb: (s: UpdateStatus) => void) => window.api.on('update:status', (p) => cb(p as UpdateStatus)),
   gitStatus: () => call<GitStatus>('git:status'),
   gitInit: () => call<string>('git:init'),
   gitCommit: (m: string) => call<string>('git:commit', m),

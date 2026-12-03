@@ -1,7 +1,15 @@
 {
   "name": "rekest",
-  "version": "0.1.0",
+  "productName": "Rekest",
+  "version": "0.2.0",
   "description": "Ferramenta local de teste de API e interceptação HTTP",
+  "author": "Keny Shirata",
+  "license": "MIT",
+  "homepage": "https://github.com/kenyshirata/rekest",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kenyshirata/rekest.git"
+  },
   "main": "./out/main/index.js",
   "private": true,
   "scripts": {
@@ -10,13 +18,13 @@
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "tsx --test tests/*.test.ts",
-    "dist": "electron-vite build && electron-builder"
+    "dist": "electron-vite build && electron-builder --publish never",
+    "icons": "electron scripts/gen-icons.cjs",
+    "release": "electron-vite build && electron-builder --publish always"
   },
   "dependencies": {
-    "http-mitm-proxy": "^1.1.0",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
-    "zustand": "^5.0.15"
+    "electron-updater": "^6.8.11",
+    "http-mitm-proxy": "^1.1.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.4",
@@ -26,8 +34,55 @@
     "electron": "^44.7.0",
     "electron-builder": "^26.15.3",
     "electron-vite": "^5.0.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vite": "^7.3.7"
+    "vite": "^7.3.7",
+    "zustand": "^5.0.15"
+  },
+  "build": {
+    "appId": "com.kenyshirata.rekest",
+    "productName": "Rekest",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "out/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "Rekest-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.developer-tools",
+      "artifactName": "Rekest-${version}-${arch}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Development",
+      "artifactName": "Rekest-${version}.${ext}"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "kenyshirata",
+      "repo": "rekest",
+      "releaseType": "draft"
+    }
   }
 }
