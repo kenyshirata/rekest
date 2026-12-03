@@ -5,7 +5,7 @@ name: Release
 #   2. gera os instaladores de Windows e Linux e anexa ao rascunho (inclui latest*.yml do auto-update)
 #   3. publica o release — só então o auto-update dos apps instalados enxerga a nova versão
 #   4. o macOS roda em paralelo e anexa seus arquivos quando terminar, sem segurar a publicação
-#      (a fila de runners macOS às vezes trava; se falhar, use "Re-run failed jobs")
+#      (workflow mac.yml; se falhar, rode "Build macOS" à mão em Actions informando a tag)
 on:
   push:
     tags: ['v*.*.*']
@@ -65,26 +65,6 @@ jobs:
 
   build-mac:
     needs: draft
-    runs-on: macos-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      - name: Build
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npm run dist -- --mac
-      # upload próprio: funciona com o release em rascunho ou já publicado
-      - name: Anexar ao release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          shopt -s nullglob
-          files=(release/*.dmg release/*.zip release/*.blockmap release/latest-mac.yml)
-          [ -f release/latest-mac.yml ] || { echo "latest-mac.yml não foi gerado"; exit 1; }
-          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber "${files[@]}"
+    uses: ./.github/workflows/mac.yml
+    with:
+      tag: ${{ github.ref_name }}
