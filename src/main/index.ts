@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { AppInfo, Environment, RequestModel, Rule, SendPayload, Settings, VarEntry } from '../shared/types'
-import { REPO_URL } from '../shared/types'
+import { REPO, REPO_URL } from '../shared/types'
 import { fromPostman, toPostman } from '../shared/postman'
 import { INVOKE_CHANNELS } from '../shared/ipc'
 import { Workspace } from './storage/workspace'
@@ -54,7 +54,8 @@ const isMac = process.platform === 'darwin'
 const LINKS: Record<string, string> = {
   repo: REPO_URL,
   issues: `${REPO_URL}/issues/new`,
-  releases: `${REPO_URL}/releases`
+  releases: `${REPO_URL}/releases`,
+  profile: `https://github.com/${REPO.owner}`
 }
 
 /** Ações dos menus que precisam do processo principal. */

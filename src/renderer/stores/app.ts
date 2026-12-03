@@ -29,7 +29,7 @@ export interface Tab {
   warning?: string
 }
 
-export type View = 'client' | 'proxy' | 'settings'
+export type View = 'client' | 'proxy'
 
 interface State {
   ready: boolean
@@ -53,6 +53,8 @@ interface State {
   update: UpdateStatus
   info: AppInfo | null
   about: boolean
+  settingsOpen: boolean
+  /** aba ativa do modal de configurações */
   settingsSection: string | null
 
   init: () => Promise<void>
@@ -62,6 +64,8 @@ interface State {
   toggleSidebar: () => void
   request: (kind: 'newCollection' | 'importShare' | 'vars' | 'newRule') => void
   setAbout: (v: boolean) => void
+  openSettings: (section?: string) => void
+  closeSettings: () => void
   updateSettings: (p: Partial<Settings>) => Promise<void>
   chooseWorkspace: () => Promise<void>
   reload: () => Promise<void>
@@ -124,6 +128,7 @@ export const useApp = create<State>((set, get) => {
     update: { state: 'idle' },
     info: null,
     about: false,
+    settingsOpen: false,
     settingsSection: null,
 
     init: async () => {
@@ -167,6 +172,10 @@ export const useApp = create<State>((set, get) => {
     request: (kind) => set((s) => ({ uiRequest: { kind, n: (s.uiRequest?.n ?? 0) + 1 }, view: kind === 'newRule' ? 'proxy' : 'client', sidebarVisible: true })),
 
     setAbout: (about) => set({ about }),
+
+    openSettings: (section) => set((s) => ({ settingsOpen: true, settingsSection: section ?? s.settingsSection ?? 'workspace' })),
+
+    closeSettings: () => set({ settingsOpen: false }),
 
     updateSettings: async (p) => {
       set({ settings: await api.setSettings(p) })

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { KV, VarEntry } from '@shared/types'
 
-export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }): JSX.Element {
+export function Modal({ title, onClose, children, wide, className = '' }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; className?: string }): JSX.Element {
   useEffect(() => {
     const h = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') onClose()
@@ -11,7 +11,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
   }, [onClose])
   return (
     <div className="overlay" onMouseDown={onClose}>
-      <div className={'modal' + (wide ? ' wide' : '')} role="dialog" aria-label={title} onMouseDown={(e) => e.stopPropagation()}>
+      <div className={'modal' + (wide ? ' wide' : '') + (className ? ' ' + className : '')} role="dialog" aria-label={title} onMouseDown={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <b>{title}</b>
           <button className="icon" onClick={onClose} aria-label="Fechar">
@@ -66,6 +66,37 @@ export function PromptModal({
   )
 }
 
+/** Quantidade mínima de linhas exibidas nas tabelas chave-valor. */
+const MIN_ROWS = 4
+
+/**
+ * Linhas de uma tabela chave-valor: sempre exibe ao menos MIN_ROWS linhas. As linhas
+ * vazias no fim são só visuais e passam a existir quando o usuário digita nelas.
+ * Digitar numa linha vazia marca o checkbox; apagar tudo desmarca.
+ */
+function useKvRows<T extends KV>(rows: T[], onChange: (rows: T[]) => void) {
+  const [count, setCount] = useState(Math.max(MIN_ROWS, rows.length))
+  const shown = Math.max(count, rows.length)
+  const view = Array.from({ length: shown }, (_, i) => rows[i] ?? ({ key: '', value: '', enabled: false } as T))
+
+  const set = (i: number, patch: Partial<T>): void => {
+    const next = view.slice(0, Math.max(rows.length, i + 1))
+    const before = next[i]
+    const after = { ...before, ...patch }
+    if ('key' in patch || 'value' in patch) {
+      const wasEmpty = before.key === '' && before.value === ''
+      const isEmpty = after.key === '' && after.value === ''
+      if (wasEmpty && !isEmpty) after.enabled = true
+      else if (!wasEmpty && isEmpty) after.enabled = false
+    }
+    next[i] = after
+    onChange(next)
+  }
+  const remove = (i: number): void => onChange(rows.filter((_, j) => j !== i))
+  const add = (): void => setCount(shown + 1)
+  return { view, set, remove, add, removable: (r: T) => r.key !== '' || r.value !== '' }
+}
+
 /** Tabela de pares chave-valor com checkbox de ativação. */
 export function KVEditor({
   rows,
@@ -78,20 +109,24 @@ export function KVEditor({
   keyPlaceholder?: string
   valuePlaceholder?: string
 }): JSX.Element {
-  const set = (i: number, p: Partial<KV>): void => onChange(rows.map((r, j) => (j === i ? { ...r, ...p } : r)))
+  const { view, set, remove, add, removable } = useKvRows(rows, onChange)
   return (
     <div className="kv">
-      {rows.map((r, i) => (
+      {view.map((r, i) => (
         <div className="kv-row" key={i}>
           <input type="checkbox" checked={r.enabled} onChange={(e) => set(i, { enabled: e.target.checked })} aria-label="Ativar" />
           <input placeholder={keyPlaceholder} value={r.key} onChange={(e) => set(i, { key: e.target.value })} />
           <input placeholder={valuePlaceholder} value={r.value} onChange={(e) => set(i, { value: e.target.value })} />
-          <button className="icon" onClick={() => onChange(rows.filter((_, j) => j !== i))} aria-label="Remover">
-            ✕
-          </button>
+          {removable(r) ? (
+            <button className="icon" onClick={() => remove(i)} aria-label="Remover">
+              ✕
+            </button>
+          ) : (
+            <span />
+          )}
         </div>
       ))}
-      <button className="link" onClick={() => onChange([...rows, { key: '', value: '', enabled: true }])}>
+      <button className="link" onClick={add}>
         + Adicionar
       </button>
     </div>
@@ -100,7 +135,7 @@ export function KVEditor({
 
 /** Editor de variáveis, com opção de segredo (criptografado em disco). */
 export function VarEditor({ rows, onChange }: { rows: VarEntry[]; onChange: (rows: VarEntry[]) => void }): JSX.Element {
-  const set = (i: number, p: Partial<VarEntry>): void => onChange(rows.map((r, j) => (j === i ? { ...r, ...p } : r)))
+  const { view, set, remove, add, removable } = useKvRows(rows, onChange)
   return (
     <div className="kv">
       <div className="kv-row head">
@@ -110,7 +145,7 @@ export function VarEditor({ rows, onChange }: { rows: VarEntry[]; onChange: (row
         <span title="Armazenado criptografado (AES-256-GCM)">Secreto</span>
         <span />
       </div>
-      {rows.map((r, i) => (
+      {view.map((r, i) => (
         <div className="kv-row var" key={i}>
           <input type="checkbox" checked={r.enabled} onChange={(e) => set(i, { enabled: e.target.checked })} aria-label="Ativar" />
           <input placeholder="nome" value={r.key} onChange={(e) => set(i, { key: e.target.value })} />
@@ -122,12 +157,16 @@ export function VarEditor({ rows, onChange }: { rows: VarEntry[]; onChange: (row
             onChange={(e) => set(i, { value: e.target.value })}
           />
           <input type="checkbox" checked={!!r.secret} disabled={r.locked} onChange={(e) => set(i, { secret: e.target.checked })} aria-label="Secreto" />
-          <button className="icon" onClick={() => onChange(rows.filter((_, j) => j !== i))} aria-label="Remover">
-            ✕
-          </button>
+          {removable(r) ? (
+            <button className="icon" onClick={() => remove(i)} aria-label="Remover">
+              ✕
+            </button>
+          ) : (
+            <span />
+          )}
         </div>
       ))}
-      <button className="link" onClick={() => onChange([...rows, { key: '', value: '', enabled: true }])}>
+      <button className="link" onClick={add}>
         + Adicionar variável
       </button>
     </div>

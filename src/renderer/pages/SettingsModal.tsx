@@ -1,21 +1,85 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { GitStatus, ReleaseNote } from '@shared/types'
 import { THEMES, type Theme } from '../themes'
 import { Markdown } from '../components/Markdown'
+import { Modal } from '../components/common'
 import changelogMd from '../../../CHANGELOG.md?raw'
 import { useApp } from '../stores/app'
 import { api } from '../api'
 
-export function SettingsPage(): JSX.Element {
-  const { settings, updateSettings, chooseWorkspace, notify, history, settingsSection } = useApp()
-  const scroller = useRef<HTMLDivElement>(null)
+export type SettingsTab = 'workspace' | 'appearance' | 'updates' | 'history' | 'git'
 
-  // abre direto numa seção quando vem de um menu (ex.: Ajuda › Verificar atualizações)
-  useEffect(() => {
-    if (!settingsSection) return
-    requestAnimationFrame(() => document.getElementById('set-' + settingsSection)?.scrollIntoView())
-    useApp.setState({ settingsSection: null })
-  }, [settingsSection])
+/** Configurações em modal, com as seções em abas horizontais. */
+export function SettingsModal(): JSX.Element | null {
+  const { settingsOpen, settingsSection, closeSettings } = useApp()
+  if (!settingsOpen) return null
+  const tab = (SECTIONS.some(([id]) => id === settingsSection) ? settingsSection : 'workspace') as SettingsTab
+  return (
+    <Modal title="Configurações" onClose={closeSettings} className="settings-modal">
+      <div className="settings-tabs" role="tablist">
+        {SECTIONS.map(([id, label]) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={tab === id}
+            className={'subtab' + (tab === id ? ' active' : '')}
+            onClick={() => useApp.setState({ settingsSection: id })}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="settings-body" role="tabpanel">
+        {tab === 'workspace' && <WorkspaceSection />}
+        {tab === 'appearance' && <AppearanceSection />}
+        {tab === 'updates' && <UpdatesSection />}
+        {tab === 'history' && <HistorySection />}
+        {tab === 'git' && <GitSection />}
+      </div>
+    </Modal>
+  )
+}
+
+function WorkspaceSection(): JSX.Element {
+  const { settings, chooseWorkspace } = useApp()
+  return (
+    <section>
+      <p className="muted">
+        Coleções, ambientes e regras ficam como arquivos de texto nesta pasta (<code>collections/</code>, <code>environments/</code>, <code>rules/</code>).
+      </p>
+      <div className="row">
+        <code className="block grow">{settings.workspace ?? '(nenhum)'}</code>
+        <button onClick={chooseWorkspace}>Trocar pasta…</button>
+      </div>
+    </section>
+  )
+}
+
+function HistorySection(): JSX.Element {
+  const { settings, updateSettings, history, clearHistory } = useApp()
+  return (
+    <section>
+      <label className="radio">
+        <input
+          type="checkbox"
+          checked={settings.persistHistory}
+          onChange={async (e) => {
+            await updateSettings({ persistHistory: e.target.checked })
+            if (e.target.checked) await api.saveHistory(history)
+          }}
+        />
+        Salvar histórico no workspace (history.json, ignorado pelo Git)
+      </label>
+      <div className="row between top-gap">
+        <span className="muted">{history.length} requisição(ões) no histórico</span>
+        <button disabled={!history.length} onClick={clearHistory}>Limpar histórico</button>
+      </div>
+    </section>
+  )
+}
+
+function GitSection(): JSX.Element {
+  const { settings, notify } = useApp()
   const [git, setGit] = useState<GitStatus | null>(null)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
@@ -39,79 +103,46 @@ export function SettingsPage(): JSX.Element {
   }
 
   return (
-    <div className="settings-layout">
-      <nav className="settings-nav">
-        {SECTIONS.map(([id, label]) => (
-          <button key={id} className="nav-item" onClick={() => document.getElementById('set-' + id)?.scrollIntoView({ behavior: 'smooth' })}>
-            {label}
-          </button>
-        ))}
-      </nav>
-    <div className="settings" ref={scroller}>
-      <h2>Configurações</h2>
-
-      <section id="set-workspace">
-        <h3>Workspace</h3>
-        <p className="muted">Coleções, ambientes e regras ficam como arquivos de texto nesta pasta (<code>collections/</code>, <code>environments/</code>, <code>rules/</code>).</p>
+    <section>
+      {!settings.workspace && <p className="muted">Abra um workspace primeiro.</p>}
+      {!git && settings.workspace && <p className="muted">Verificando…</p>}
+      {git && !git.isRepo && (
         <div className="row">
-          <code className="block grow">{settings.workspace ?? '(nenhum)'}</code>
-          <button onClick={chooseWorkspace}>Trocar pasta…</button>
+          <span className="muted grow">O workspace não é um repositório Git.</span>
+          <button disabled={busy} onClick={() => run('Repositório criado', api.gitInit)}>git init</button>
         </div>
-      </section>
-
-      <AppearanceSection />
-
-      <UpdatesSection />
-
-      <section id="set-history">
-        <h3>Histórico</h3>
-        <label className="radio">
-          <input
-            type="checkbox"
-            checked={settings.persistHistory}
-            onChange={async (e) => {
-              await updateSettings({ persistHistory: e.target.checked })
-              if (e.target.checked) await api.saveHistory(history)
-            }}
-          />
-          Salvar histórico no workspace (history.json, ignorado pelo Git)
-        </label>
-      </section>
-
-      <section id="set-git">
-        <h3>Git</h3>
-        {!settings.workspace && <p className="muted">Abra um workspace primeiro.</p>}
-        {git && !git.isRepo && (
+      )}
+      {git?.isRepo && (
+        <div className="stack">
+          <div className="muted">
+            Branch: <b>{git.branch || '—'}</b> · {git.changes.length} alteração(ões)
+          </div>
+          {git.changes.length > 0 && <pre className="code small">{git.changes.join('\n')}</pre>}
           <div className="row">
-            <span className="muted grow">O workspace não é um repositório Git.</span>
-            <button disabled={busy} onClick={() => run('Repositório criado', api.gitInit)}>git init</button>
+            <input className="grow" placeholder="Mensagem do commit" value={msg} onChange={(e) => setMsg(e.target.value)} />
+            <button
+              className="primary"
+              disabled={busy || !msg.trim() || git.changes.length === 0}
+              onClick={() =>
+                run('Commit criado', async () => {
+                  const o = await api.gitCommit(msg)
+                  setMsg('')
+                  return o
+                })
+              }
+            >
+              Commit
+            </button>
+            <button disabled={busy} onClick={() => run('Push concluído', api.gitPush)}>Push</button>
           </div>
-        )}
-        {git?.isRepo && (
-          <div className="stack">
-            <div className="muted">Branch: <b>{git.branch || '—'}</b> · {git.changes.length} alteração(ões)</div>
-            {git.changes.length > 0 && <pre className="code small">{git.changes.join('\n')}</pre>}
-            <div className="row">
-              <input className="grow" placeholder="Mensagem do commit" value={msg} onChange={(e) => setMsg(e.target.value)} />
-              <button
-                className="primary"
-                disabled={busy || !msg.trim() || git.changes.length === 0}
-                onClick={() => run('Commit criado', async () => { const o = await api.gitCommit(msg); setMsg(''); return o })}
-              >
-                Commit
-              </button>
-              <button disabled={busy} onClick={() => run('Push concluído', api.gitPush)}>Push</button>
-            </div>
-            {git.error && <span className="warn">{git.error}</span>}
-          </div>
-        )}
-      </section>
-    </div>
-    </div>
+          {git.error && <span className="warn">{git.error}</span>}
+        </div>
+      )}
+    </section>
   )
 }
 
-const SECTIONS: [string, string][] = [
+const SECTIONS: [SettingsTab, string][] = [
   ['workspace', 'Workspace'],
   ['appearance', 'Aparência'],
   ['updates', 'Atualizações'],
@@ -147,10 +178,9 @@ function ThemePreview({ t }: { t: Theme }): JSX.Element {
 function AppearanceSection(): JSX.Element {
   const { settings, setTheme } = useApp()
   return (
-    <section id="set-appearance">
-      <h3>Aparência</h3>
+    <section>
       <div className="row between">
-        <span className="muted">Tema</span>
+        <b>Tema</b>
         <label className="radio">
           <input type="checkbox" checked={settings.theme === 'system'} onChange={(e) => setTheme(e.target.checked ? 'system' : 'dark')} />
           Seguir o sistema (claro/escuro)
@@ -220,8 +250,7 @@ function UpdatesSection(): JSX.Element {
   }
 
   return (
-    <section id="set-updates">
-      <h3>Atualizações</h3>
+    <section>
       <div className="row between">
         <div>
           <div>

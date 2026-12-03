@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { VarEntry } from '@shared/types'
+import { baseUrlVar, type VarEntry } from '@shared/types'
 import { useApp } from '../stores/app'
 import { api } from '../api'
 import { Modal, PromptModal, VarEditor } from './common'
@@ -130,7 +130,7 @@ export function VariablesModal({ onClose }: { onClose: () => void }): JSX.Elemen
           onClose={() => setNewEnv(false)}
           onSubmit={async (name) => {
             setNewEnv(false)
-            await api.saveEnv({ name: name.trim(), variables: [{ key: 'base_url', value: '', enabled: true }] })
+            await api.saveEnv({ name: name.trim(), variables: [baseUrlVar()] })
             await reload()
             setSel({ kind: 'env', name: name.trim() })
           }}

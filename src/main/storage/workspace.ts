@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, s
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import type { Environment, RequestModel, Rule, TreeNode, VarEntry } from '../../shared/types'
-import { emptyRequest } from '../../shared/types'
+import { baseUrlVar, compactRows, DEFAULT_ENVIRONMENTS, emptyRequest } from '../../shared/types'
 import type { ImportNode, ImportedCollection } from '../../shared/postman'
 import { decrypt, encrypt, isEncrypted, isUnlocked } from './crypto'
 
@@ -32,6 +32,22 @@ export class Workspace {
     for (const d of ['collections', 'environments', 'rules']) mkdirSync(join(this.root, d), { recursive: true })
     const gi = join(this.root, '.gitignore')
     if (!existsSync(gi)) writeFileSync(gi, 'history.json\n')
+    this.seedDefaults()
+  }
+
+  /**
+   * Na primeira abertura do workspace cria os ambientes padrão (Local, Dev, Staging,
+   * Sandbox, Production) com base_url. Uma marca em .rekest/workspace.json evita
+   * recriá-los caso o usuário os apague depois.
+   */
+  private seedDefaults(): void {
+    const meta = join(this.root, '.rekest', 'workspace.json')
+    const state = readJson<{ seeded?: boolean }>(meta, {})
+    if (state.seeded) return
+    if (this.listEnvs().length === 0) {
+      DEFAULT_ENVIRONMENTS.forEach((name, i) => this.saveEnv({ name, order: i + 1, variables: [baseUrlVar()] }))
+    }
+    writeJson(meta, { ...state, seeded: true })
   }
 
   private get colRoot(): string {
@@ -103,9 +119,14 @@ export class Workspace {
     return p
   }
 
+  /** Linhas vazias das tabelas chave-valor não vão para o arquivo. */
+  private clean(req: RequestModel): RequestModel {
+    return { ...req, params: compactRows(req.params), headers: compactRows(req.headers), body: { ...req.body, form: compactRows(req.body.form) } }
+  }
+
   saveRequest(id: string, req: RequestModel): string {
     const abs = this.safe(id)
-    writeJson(abs, req)
+    writeJson(abs, this.clean(req))
     return id
   }
 
@@ -113,7 +134,7 @@ export class Workspace {
     const dir = this.safe(folderId)
     if (!statSync(dir).isDirectory()) throw new Error('Destino não é uma pasta')
     const abs = this.uniquePath(dir, sanitize(req.name), REQ_EXT)
-    writeJson(abs, req)
+    writeJson(abs, this.clean(req))
     return this.idOf(abs)
   }
 
@@ -199,14 +220,17 @@ export class Workspace {
       .filter((f) => f.endsWith('.json') && f !== '_globals.json')
       .map((f) => {
         const e = readJson<Environment>(join(dir, f), { name: f.slice(0, -5), variables: [] })
-        return { name: e.name || f.slice(0, -5), variables: this.decodeVars(e.variables ?? []) }
+        return { name: e.name || f.slice(0, -5), order: e.order, variables: this.decodeVars(e.variables ?? []) }
       })
-      .sort((a, b) => a.name.localeCompare(b.name))
+      .sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || a.name.localeCompare(b.name))
   }
 
   saveEnv(env: Environment, oldName?: string): void {
+    // preserva a posição ao salvar/renomear (a UI não envia `order`)
+    const prev = readJson<Partial<Environment>>(this.envPath(oldName ?? env.name), {})
+    const order = env.order ?? prev.order
     if (oldName && oldName !== env.name && existsSync(this.envPath(oldName))) rmSync(this.envPath(oldName))
-    writeJson(this.envPath(env.name), { name: env.name, variables: this.encodeVars(env.variables) })
+    writeJson(this.envPath(env.name), { name: env.name, ...(order !== undefined ? { order } : {}), variables: this.encodeVars(env.variables) })
   }
 
   deleteEnv(name: string): void {

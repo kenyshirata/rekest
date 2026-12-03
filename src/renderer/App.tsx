@@ -9,8 +9,9 @@ import { methodClass, methodShort } from './components/MethodSelect'
 import { ActivityBar, TitleBar } from './components/TitleBar'
 import { handleShortcut } from './commands'
 import { APP_ICON_SVG } from './icons'
+import { REPO } from '@shared/types'
 import { ProxyPage } from './pages/ProxyPage'
-import { SettingsPage } from './pages/SettingsPage'
+import { SettingsModal } from './pages/SettingsModal'
 
 function SaveDialog(): JSX.Element | null {
   const { saveDialogTab, tabs, tree, saveTab, closeSaveDialog, reload } = useApp()
@@ -137,19 +138,37 @@ function ClientView({ sidebar }: { sidebar: boolean }): JSX.Element {
 }
 
 function AboutModal(): JSX.Element | null {
-  const { about, setAbout, info, settings } = useApp()
+  const { about, setAbout, info } = useApp()
   if (!about) return null
+  const close = (): void => setAbout(false)
+  const link = (key: Parameters<typeof api.openLink>[0], text: string): JSX.Element => (
+    <a href="#" onClick={(e) => { e.preventDefault(); void api.openLink(key) }}>{text}</a>
+  )
   return (
-    <Modal title="Sobre o Rekest" onClose={() => setAbout(false)}>
+    <Modal title="Sobre o Rekest" onClose={close} className="about-modal">
       <div className="about">
         <span className="about-icon" dangerouslySetInnerHTML={{ __html: APP_ICON_SVG }} />
-        <h2>Rekest</h2>
-        <div className="muted">Versão {info?.version}</div>
-        <p>Teste de APIs e interceptação HTTP, local primeiro.</p>
-        <div className="row">
-          <button onClick={() => api.openLink('repo')}>GitHub</button>
-          <button onClick={() => api.openLink('releases')}>Versões</button>
+        <div className="about-body">
+          <h2>
+            Rekest <span className="about-version">{info?.version}</span>
+          </h2>
+          <p className="muted">Teste de APIs e interceptação HTTP, local primeiro</p>
+          <dl className="about-info">
+            <dt>Desenvolvido por</dt>
+            <dd>Keny Shirata Jolondek</dd>
+            <dt>GitHub</dt>
+            <dd>{link('profile', '@' + REPO.owner)}</dd>
+            <dt>Código-fonte</dt>
+            <dd>{link('repo', `github.com/${REPO.owner}/${REPO.name}`)}</dd>
+            <dt>Feedback</dt>
+            <dd>{link('issues', 'Relatar um problema ou sugerir uma ideia')}</dd>
+            <dt>Licença</dt>
+            <dd>MIT</dd>
+          </dl>
         </div>
+      </div>
+      <div className="row end">
+        <button className="primary" autoFocus onClick={close}>Fechar</button>
       </div>
     </Modal>
   )
@@ -183,7 +202,6 @@ export default function App(): JSX.Element {
         <ActivityBar />
         {view === 'client' && <ClientView sidebar={sidebarVisible} />}
         {view === 'proxy' && <ProxyPage />}
-        {view === 'settings' && <SettingsPage />}
       </div>
       <footer className="statusbar">
         <span className={'dotp ' + (proxy.running ? 'on' : '')} />
@@ -194,7 +212,7 @@ export default function App(): JSX.Element {
           </button>
         )}
         {update.state === 'available' && (
-          <button className="link status-link" onClick={() => useApp.setState({ view: 'settings', settingsSection: 'updates' })}>
+          <button className="link status-link" onClick={() => useApp.getState().openSettings('updates')}>
             Nova versão {update.version} disponível
           </button>
         )}
@@ -209,6 +227,7 @@ export default function App(): JSX.Element {
     <div className="app">
       <TitleBar />
       {body}
+      <SettingsModal />
       <AboutModal />
       {toast && <div className={'toast' + (toast.error ? ' error' : '')}>{toast.text}</div>}
     </div>

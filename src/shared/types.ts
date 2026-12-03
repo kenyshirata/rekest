@@ -34,7 +34,18 @@ export interface VarEntry extends KV {
 export interface Environment {
   name: string
   variables: VarEntry[]
+  /** posição na lista (ambientes padrão vêm em ordem lógica, não alfabética) */
+  order?: number
 }
+
+/** Ambientes criados em todo workspace novo, cada um já com a chave base_url. */
+export const DEFAULT_ENVIRONMENTS = ['Local', 'Dev', 'Staging', 'Sandbox', 'Production']
+
+/** Linha vazia de variável padrão de um ambiente. */
+export const baseUrlVar = (): VarEntry => ({ key: 'base_url', value: '', enabled: true })
+
+/** Remove linhas totalmente vazias (sem chave nem valor) antes de gravar. */
+export const compactRows = <T extends KV>(rows: T[]): T[] => rows.filter((r) => r.key.trim() || r.value.trim())
 
 export interface TreeNode {
   /** caminho relativo a collections/ com "/" (para requisições inclui .request.json) */

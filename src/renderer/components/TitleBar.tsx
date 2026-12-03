@@ -124,9 +124,14 @@ const ICON = {
 
 /** Barra vertical de navegação entre as áreas do app. */
 export function ActivityBar(): JSX.Element {
-  const { view, setView, proxy, update } = useApp()
+  const { view, setView, proxy, update, settingsOpen, openSettings } = useApp()
   const item = (id: 'client' | 'proxy' | 'settings', title: string, badge?: boolean): JSX.Element => (
-    <button className={'activity' + (view === id ? ' active' : '')} title={title} aria-label={title} onClick={() => setView(id)}>
+    <button
+      className={'activity' + ((id === 'settings' ? settingsOpen : view === id && !settingsOpen) ? ' active' : '')}
+      title={title}
+      aria-label={title}
+      onClick={() => (id === 'settings' ? openSettings() : setView(id))}
+    >
       {ICON[id]}
       {badge && <span className="activity-dot" />}
     </button>

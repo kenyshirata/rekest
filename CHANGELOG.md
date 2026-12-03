@@ -2,6 +2,19 @@
 
 Todas as mudanças relevantes do Rekest. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.2.2] - 2026-12-03
+
+### Adicionado
+- Workspaces novos já vêm com os ambientes Local, Dev, Staging, Sandbox e Production, cada um com a variável `base_url`
+- Novos ambientes também já começam com `base_url`
+
+### Alterado
+- Tabelas de chave-valor (parâmetros, headers, form, variáveis e headers de regras) exibem 4 linhas vazias por padrão, com o botão Adicionar abaixo; digitar numa linha marca o checkbox e apagar tudo desmarca
+- Linhas vazias não são salvas nos arquivos do workspace
+- Janela "Sobre" redesenhada: ícone ao lado, versão, autor, perfil no GitHub, código-fonte, link para feedback e licença
+- Configurações agora abrem em um modal, com as seções em abas horizontais (Workspace, Aparência, Atualizações, Histórico, Git)
+- Histórico ganhou botão para limpar direto nas configurações
+
 ## [0.2.1] - 2026-12-03
 
 ### Alterado

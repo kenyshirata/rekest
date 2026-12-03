@@ -23,7 +23,7 @@ const activeTab = () => {
   const s = st()
   return s.tabs.find((t) => t.id === s.activeTabId)
 }
-const openSettings = (section?: string): void => useApp.setState({ view: 'settings', settingsSection: section ?? null })
+const openSettings = (section?: string): void => st().openSettings(section)
 
 export const isMac = (): boolean => window.api.platform === 'darwin'
 
