@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   build:
-    # Intel: as filas ARM (macos-latest, macos-15) não alocaram runner em dez/2026; o build gera arm64 mesmo assim
+    # Intel: as filas ARM (macos-latest, macos-15) não alocaram runner em dez/2026; gera x64 e arm64 mesmo assim
     runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
@@ -36,7 +36,7 @@ jobs:
       - name: Build
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npm run dist -- --mac
+        run: npm run dist -- --mac --x64 --arm64
       - name: Anexar ao release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
