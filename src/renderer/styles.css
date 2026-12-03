@@ -152,7 +152,7 @@ pre.code.small { max-height: 140px; overflow: auto; background: var(--bg2); bord
 .menu-sep { height: 1px; background: var(--border); margin: 4px 6px; }
 .app-title { position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; letter-spacing: 0.3px; pointer-events: none; }
 .app-icon { width: 18px; height: 18px; display: inline-flex; }
-.app-icon svg, .about-icon svg, .icon-img svg { width: 100%; height: 100%; }
+.app-icon svg, .about-icon svg { width: 100%; height: 100%; }
 
 /* ---------- barra de atividades ---------- */
 .activitybar { width: 46px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; background: var(--bg2); border-right: 1px solid var(--border); }
@@ -184,8 +184,8 @@ pre.code.small { max-height: 140px; overflow: auto; background: var(--bg2); bord
 .row.between { justify-content: space-between; }
 .top-gap { margin-top: 14px; }
 .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
-.theme-card, .icon-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border-radius: 8px; background: var(--bg); }
-.theme-card.active, .icon-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.theme-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border-radius: 8px; background: var(--bg); }
+.theme-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .theme-prev { width: 100%; height: 72px; border: 1px solid; border-radius: 5px; display: flex; overflow: hidden; }
 .tp-side { width: 28%; border-right: 1px solid; display: flex; flex-direction: column; gap: 5px; padding: 7px 5px; }
 .tp-side span { height: 4px; border-radius: 2px; width: 70%; }
@@ -194,8 +194,6 @@ pre.code.small { max-height: 140px; overflow: auto; background: var(--bg2); bord
 .tp-url i { width: 14px; height: 4px; border-radius: 2px; } .tp-url b { width: 14px; height: 7px; border-radius: 2px; }
 .tp-code { display: flex; flex-direction: column; gap: 4px; }
 .tp-code span { height: 4px; border-radius: 2px; }
-.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; margin: 8px 0; }
-.icon-img { width: 52px; height: 52px; display: inline-flex; }
 .progress { height: 5px; background: var(--bg3); border-radius: 3px; margin-top: 6px; width: 260px; overflow: hidden; }
 .progress span { display: block; height: 100%; background: var(--accent); transition: width 0.2s; }
 .changelog { margin-top: 8px; border: 1px solid var(--border); border-radius: 6px; max-height: 360px; overflow: auto; }

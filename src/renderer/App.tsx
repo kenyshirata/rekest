@@ -8,7 +8,7 @@ import { Modal } from './components/common'
 import { methodClass, methodShort } from './components/MethodSelect'
 import { ActivityBar, TitleBar } from './components/TitleBar'
 import { handleShortcut } from './commands'
-import { iconSvg } from './icons'
+import { APP_ICON_SVG } from './icons'
 import { ProxyPage } from './pages/ProxyPage'
 import { SettingsPage } from './pages/SettingsPage'
 
@@ -142,7 +142,7 @@ function AboutModal(): JSX.Element | null {
   return (
     <Modal title="Sobre o Rekest" onClose={() => setAbout(false)}>
       <div className="about">
-        <span className="about-icon" dangerouslySetInnerHTML={{ __html: iconSvg(settings.appIcon) }} />
+        <span className="about-icon" dangerouslySetInnerHTML={{ __html: APP_ICON_SVG }} />
         <h2>Rekest</h2>
         <div className="muted">Versão {info?.version}</div>
         <p>Teste de APIs e interceptação HTTP, local primeiro.</p>
@@ -172,7 +172,7 @@ export default function App(): JSX.Element {
     <div className="empty">Carregando…</div>
   ) : !settings.workspace ? (
     <div className="welcome">
-      <span className="about-icon" dangerouslySetInnerHTML={{ __html: iconSvg(settings.appIcon) }} />
+      <span className="about-icon" dangerouslySetInnerHTML={{ __html: APP_ICON_SVG }} />
       <h1>Rekest</h1>
       <p>Teste de APIs e interceptação HTTP, local primeiro. Escolha a pasta do workspace — tudo será salvo ali como arquivos de texto.</p>
       <button className="primary" onClick={chooseWorkspace}>Escolher pasta do workspace…</button>

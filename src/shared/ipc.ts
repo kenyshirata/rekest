@@ -38,7 +38,6 @@ export const INVOKE_CHANNELS = [
   'app:action',
   'app:openLink',
   'window:setOverlay',
-  'window:setIcon',
   'update:status',
   'update:check',
   'update:download',

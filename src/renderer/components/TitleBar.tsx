@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatKeys, isMac, MENUS, type Command } from '../commands'
-import { iconSvg } from '../icons'
+import { APP_ICON_SVG } from '../icons'
 import { useApp } from '../stores/app'
 
 /**
@@ -8,7 +8,6 @@ import { useApp } from '../stores/app'
  * Os botões da janela (Windows/Linux) são os nativos sobrepostos à direita.
  */
 export function TitleBar(): JSX.Element {
-  const appIcon = useApp((s) => s.settings.appIcon)
   const [open, setOpen] = useState<number | null>(null)
   const [hi, setHi] = useState(-1)
   const bar = useRef<HTMLDivElement>(null)
@@ -95,7 +94,7 @@ export function TitleBar(): JSX.Element {
         ))}
       </nav>
       <div className="app-title" aria-label="Rekest">
-        <span className="app-icon" dangerouslySetInnerHTML={{ __html: iconSvg(appIcon) }} />
+        <span className="app-icon" dangerouslySetInnerHTML={{ __html: APP_ICON_SVG }} />
         <span>Rekest</span>
       </div>
     </header>

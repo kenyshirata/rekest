@@ -39,7 +39,6 @@ Ferramenta desktop de **teste de API e interceptação HTTP com prioridade local
 - Barra de título própria com menus (Arquivo, Editar, Exibir, Requisição, Proxy, Ajuda) e barra de atividades à esquerda
 - Seletor de método com cores por método e métodos customizados (ex.: `PURGE`)
 - 8 temas (Escuro, Claro, Meia-noite, Dracula, Nord, Monokai, Solarized claro, Alto contraste) ou seguir o sistema
-- 7 opções de ícone do app em Configurações › Aparência
 
 **Atualizações**
 - Atualização automática via GitHub Releases (Configurações › Atualizações): verificar, baixar, instalar ao fechar
@@ -56,7 +55,7 @@ npm install
 npm run dev                  # modo desenvolvimento
 npm run build && npm start   # build de produção + execução
 npm run dist                 # gera o instalador local em release/ (sem publicar)
-npm run icons -- <id>        # regenera build/icon.png a partir de resources/icons/<id>.svg
+npm run icons                # regenera build/icon.png a partir de resources/icon.svg
 npm test                     # testes unitários
 npm run typecheck            # checagem de tipos
 ```
@@ -119,7 +118,7 @@ src/
 ├─ preload/    # ponte IPC com whitelist
 ├─ renderer/   # React: componentes, stores (Zustand), páginas, temas, comandos/menus
 └─ shared/     # tipos e lógica pura (variáveis, regras, payload, Postman)
-resources/icons/  # ícones do app (SVG)
+resources/icon.svg # ícone do app (fonte)
 build/icon.png    # ícone do instalador (gerado por npm run icons)
 tests/            # testes unitários e de integração (e2e)
 ```

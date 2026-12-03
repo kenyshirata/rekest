@@ -66,7 +66,6 @@ export const api = {
   action: (a: string) => call<void>('app:action', a),
   openLink: (key: 'repo' | 'issues' | 'releases') => call<void>('app:openLink', key),
   setOverlay: (color: string, symbolColor: string) => call<void>('window:setOverlay', { color, symbolColor }),
-  setIcon: (dataUrl: string) => call<void>('window:setIcon', dataUrl),
   updateStatus: () => call<UpdateStatus>('update:status'),
   checkUpdate: () => call<UpdateStatus>('update:check'),
   downloadUpdate: () => call<void>('update:download'),

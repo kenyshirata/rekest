@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes do Rekest. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.2.1] - 2026-12-03
+
+### Alterado
+- Novo ícone oficial do app (setas de requisição e resposta sobre fundo grafite), usado no instalador, na janela e na barra de título
+- O ícone deixou de ser uma opção em Configurações › Aparência
+
 ## [0.2.0] - 2026-12-03
 
 ### Adicionado

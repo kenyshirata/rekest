@@ -117,8 +117,6 @@ export interface Settings {
   workspace: string | null
   /** id de tema (ver renderer/themes.ts) ou 'system' */
   theme: string
-  /** id do ícone do app (ver resources/icons) */
-  appIcon: string
   autoUpdate: boolean
   proxyPort: number
   persistHistory: boolean

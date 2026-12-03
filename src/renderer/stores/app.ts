@@ -16,7 +16,6 @@ import { buildPayload } from '@shared/payload'
 import { buildScope, type Scope } from '@shared/vars'
 import { api } from '../api'
 import { applyTheme, watchSystemTheme, type Theme } from '../themes'
-import { iconToPng } from '../icons'
 import type { AppInfo, UpdateStatus } from '@shared/types'
 
 export interface Tab {
@@ -60,7 +59,6 @@ interface State {
   notify: (text: string, error?: boolean) => void
   setView: (v: View) => void
   setTheme: (t: string) => Promise<void>
-  setAppIcon: (id: string) => Promise<void>
   toggleSidebar: () => void
   request: (kind: 'newCollection' | 'importShare' | 'vars' | 'newRule') => void
   setAbout: (v: boolean) => void
@@ -107,7 +105,7 @@ export const useApp = create<State>((set, get) => {
 
   return {
     ready: false,
-    settings: { workspace: null, theme: 'dark', appIcon: 'bolt', autoUpdate: true, proxyPort: 8281, persistHistory: false, activeEnv: null },
+    settings: { workspace: null, theme: 'dark', autoUpdate: true, proxyPort: 8281, persistHistory: false, activeEnv: null },
     view: 'client',
     tree: [],
     envs: [],
@@ -132,7 +130,6 @@ export const useApp = create<State>((set, get) => {
       const settings = await api.getSettings()
       paintTheme(applyTheme(settings.theme))
       watchSystemTheme(() => get().settings.theme, paintTheme)
-      void iconToPng(settings.appIcon).then(api.setIcon).catch(() => undefined)
       set({ settings, proxy: await api.proxyState(), info: await api.appInfo(), update: await api.updateStatus() })
       api.onUpdate((update) => set({ update }))
       api.onProxyState((s) => set({ proxy: s }))
@@ -163,11 +160,6 @@ export const useApp = create<State>((set, get) => {
     setTheme: async (theme) => {
       paintTheme(applyTheme(theme))
       set({ settings: await api.setSettings({ theme }) })
-    },
-
-    setAppIcon: async (appIcon) => {
-      set({ settings: await api.setSettings({ appIcon }) })
-      void iconToPng(appIcon).then(api.setIcon).catch(() => undefined)
     },
 
     toggleSidebar: () => set((s) => ({ sidebarVisible: !s.sidebarVisible })),

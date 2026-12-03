@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { AppInfo, Environment, RequestModel, Rule, SendPayload, Settings, VarEntry } from '../shared/types'
@@ -13,7 +13,7 @@ import { decryptCollection, encryptCollection } from './storage/share'
 import { fetchReleaseNotes, Updater } from './updater'
 import { gitCommit, gitInit, gitPush, gitStatus } from './git'
 
-const defaults: Settings = { workspace: null, theme: 'dark', appIcon: 'bolt', autoUpdate: true, proxyPort: 8281, persistHistory: false, activeEnv: null }
+const defaults: Settings = { workspace: null, theme: 'dark', autoUpdate: true, proxyPort: 8281, persistHistory: false, activeEnv: null }
 let settings: Settings = defaults
 let ws: Workspace | null = null
 let win: BrowserWindow | null = null
@@ -195,14 +195,6 @@ function registerIpc(): void {
     win.setTitleBarOverlay({ color: o.color, symbolColor: o.symbolColor, height: TITLEBAR_HEIGHT })
     win.setBackgroundColor(o.color)
   })
-  h('window:setIcon', (dataUrl: string) => {
-    if (!win || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png;base64,') || dataUrl.length > 2_000_000) return
-    const img = nativeImage.createFromDataURL(dataUrl)
-    if (img.isEmpty()) return
-    if (isMac) app.dock?.setIcon(img)
-    else win.setIcon(img)
-  })
-
   h('update:status', () => updater.getStatus())
   h('update:check', () => updater.check())
   h('update:download', () => updater.download())
@@ -223,6 +215,8 @@ function createWindow(): void {
     minHeight: 560,
     backgroundColor: '#1e1f22',
     title: 'Rekest',
+    // empacotado, o ícone vem do executável; em desenvolvimento usa o PNG gerado do SVG
+    ...(app.isPackaged ? {} : { icon: join(__dirname, '../../build/icon.png') }),
     // barra de título própria; no Windows/Linux os botões nativos ficam sobrepostos à direita
     titleBarStyle: 'hidden',
     ...(isMac

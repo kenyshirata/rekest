@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { GitStatus, ReleaseNote } from '@shared/types'
 import { THEMES, type Theme } from '../themes'
-import { APP_ICONS } from '../icons'
 import { Markdown } from '../components/Markdown'
 import changelogMd from '../../../CHANGELOG.md?raw'
 import { useApp } from '../stores/app'
@@ -146,7 +145,7 @@ function ThemePreview({ t }: { t: Theme }): JSX.Element {
 }
 
 function AppearanceSection(): JSX.Element {
-  const { settings, setTheme, setAppIcon } = useApp()
+  const { settings, setTheme } = useApp()
   return (
     <section id="set-appearance">
       <h3>Aparência</h3>
@@ -169,21 +168,6 @@ function AppearanceSection(): JSX.Element {
         })}
       </div>
 
-      <div className="muted top-gap">Ícone do app</div>
-      <div className="icon-grid" role="radiogroup" aria-label="Ícone do app">
-        {APP_ICONS.map((i) => {
-          const active = settings.appIcon === i.id
-          return (
-            <button key={i.id} role="radio" aria-checked={active} className={'icon-card' + (active ? ' active' : '')} onClick={() => setAppIcon(i.id)} title={i.name}>
-              <span className="icon-img" dangerouslySetInnerHTML={{ __html: i.svg }} />
-              <span>{i.name}</span>
-            </button>
-          )
-        })}
-      </div>
-      <small className="muted">
-        O ícone escolhido vale para a janela e a barra de tarefas. O ícone do instalador e do atalho é definido no build.
-      </small>
     </section>
   )
 }
