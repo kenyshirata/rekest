@@ -20,8 +20,8 @@ permissions:
 
 jobs:
   build:
-    # versão fixa: macos-latest ficou sem runner disponível em várias execuções
-    runs-on: macos-15
+    # Intel: as filas ARM (macos-latest, macos-15) não alocaram runner em dez/2026; o build gera arm64 mesmo assim
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
