@@ -46,7 +46,7 @@ Ferramenta desktop de **teste de API e interceptação HTTP com prioridade local
 
 ## Instalação e uso
 
-Baixe o instalador na página de [Releases](https://github.com/kenyshirata/rekest/releases) (Windows `.exe`, macOS `.dmg`, Linux `.AppImage`).
+Baixe o instalador na página de [Releases](https://github.com/kenyshirata/rekest/releases) (Windows `.exe`, macOS `.dmg` — `arm64` para Apple Silicon, `x64` para Intel —, Linux `.AppImage`).
 
 Para rodar a partir do código — requisitos: Node.js 20+ (testado com 22) e npm.
 
@@ -138,7 +138,7 @@ node tests/e2e/ui-e2e.cjs              # app real dirigido via CDP
 
 1. Atualize `version` no `package.json` e adicione a seção `## [x.y.z]` no `CHANGELOG.md`.
 2. Faça commit e envie uma tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
-3. O workflow `.github/workflows/release.yml` cria o release com as notas do CHANGELOG, gera os instaladores de Windows, macOS e Linux e publica. Os apps instalados recebem a atualização na próxima verificação.
+3. O workflow `.github/workflows/release.yml` cria o release com as notas do CHANGELOG, gera os instaladores de Windows, macOS e Linux e publica. Os apps instalados recebem a atualização na próxima verificação. O build de macOS roda à parte (`.github/workflows/mac.yml`) e não segura a publicação; se falhar, rode **Actions › Build macOS** informando a tag.
 
 ## Limitações conhecidas
 
