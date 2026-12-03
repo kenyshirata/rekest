@@ -12,7 +12,7 @@ import type {
   VarEntry
 } from '@shared/types'
 import { emptyRequest } from '@shared/types'
-import { buildPayload } from '@shared/payload'
+import { buildPayload, splitQuery, urlWithParams } from '@shared/payload'
 import { buildScope, type Scope } from '@shared/vars'
 import { api } from '../api'
 import { applyTheme, watchSystemTheme, type Theme } from '../themes'
@@ -200,7 +200,10 @@ export const useApp = create<State>((set, get) => {
       }),
 
     newTab: (req, nodeId = null) => {
-      const tab: Tab = { id: uid(), nodeId, req: req ?? emptyRequest(), dirty: false, response: null, sending: false }
+      const r = req ?? emptyRequest()
+      // requisições antigas guardavam a query só na tabela: mostra também na URL
+      if (!splitQuery(r.url).params.length && r.params.some((p) => p.enabled && (p.key || p.value))) r.url = urlWithParams(r.url, r.params)
+      const tab: Tab = { id: uid(), nodeId, req: r, dirty: false, response: null, sending: false }
       set((s) => ({ tabs: [...s.tabs, tab], activeTabId: tab.id, view: 'client' }))
     },
 

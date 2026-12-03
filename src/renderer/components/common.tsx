@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { KV, VarEntry } from '@shared/types'
+import { VarInput } from './VarInput'
 
 export function Modal({ title, onClose, children, wide, className = '' }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; className?: string }): JSX.Element {
   useEffect(() => {
@@ -75,8 +76,12 @@ const MIN_ROWS = 4
  * Digitar numa linha vazia marca o checkbox; apagar tudo desmarca.
  */
 function useKvRows<T extends KV>(rows: T[], onChange: (rows: T[]) => void) {
-  const [count, setCount] = useState(Math.max(MIN_ROWS, rows.length))
-  const shown = Math.max(count, rows.length)
+  // linhas em branco criadas pelo "Adicionar" além do mínimo; o resto acompanha `rows`
+  const [extra, setExtra] = useState(0)
+  const base = (len: number): number => Math.max(MIN_ROWS, len)
+  const shown = base(rows.length) + extra
+  /** Ajusta `extra` para que a tabela tenha `total` linhas com `len` linhas reais. */
+  const keep = (total: number, len: number): void => setExtra(Math.max(0, total - base(len)))
   const view = Array.from({ length: shown }, (_, i) => rows[i] ?? ({ key: '', value: '', enabled: false } as T))
 
   const set = (i: number, patch: Partial<T>): void => {
@@ -89,11 +94,18 @@ function useKvRows<T extends KV>(rows: T[], onChange: (rows: T[]) => void) {
       if (wasEmpty && !isEmpty) after.enabled = true
       else if (!wasEmpty && isEmpty) after.enabled = false
     }
+    // linha extra (além das MIN_ROWS) que ficou vazia: some
+    if (('key' in patch || 'value' in patch) && after.key === '' && after.value === '' && shown > MIN_ROWS) return remove(i)
     next[i] = after
+    keep(shown, next.length)
     onChange(next)
   }
-  const remove = (i: number): void => onChange(rows.filter((_, j) => j !== i))
-  const add = (): void => setCount(shown + 1)
+  const remove = (i: number): void => {
+    const real = i < rows.length ? rows.filter((_, j) => j !== i) : rows
+    keep(shown - 1, real.length)
+    if (real !== rows) onChange(real)
+  }
+  const add = (): void => setExtra(extra + 1)
   return { view, set, remove, add, removable: (r: T) => r.key !== '' || r.value !== '' }
 }
 
@@ -116,7 +128,7 @@ export function KVEditor({
         <div className="kv-row" key={i}>
           <input type="checkbox" checked={r.enabled} onChange={(e) => set(i, { enabled: e.target.checked })} aria-label="Ativar" />
           <input placeholder={keyPlaceholder} value={r.key} onChange={(e) => set(i, { key: e.target.value })} />
-          <input placeholder={valuePlaceholder} value={r.value} onChange={(e) => set(i, { value: e.target.value })} />
+          <VarInput placeholder={valuePlaceholder} value={r.value} spellCheck={false} onChange={(value) => set(i, { value })} />
           {removable(r) ? (
             <button className="icon" onClick={() => remove(i)} aria-label="Remover">
               ✕

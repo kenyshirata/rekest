@@ -1,7 +1,7 @@
 {
   "name": "rekest",
   "productName": "Rekest",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Ferramenta local de teste de API e interceptação HTTP",
   "author": "Keny Shirata Jolondek",
   "license": "MIT",

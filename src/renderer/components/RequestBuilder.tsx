@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import type { BodyType, KV } from '@shared/types'
-import { buildPayload } from '@shared/payload'
+import { buildPayload, paramsFromUrl, urlWithParams } from '@shared/payload'
 import { hasVars } from '@shared/vars'
 import { useApp, type Tab } from '../stores/app'
 import { KVEditor } from './common'
 import { MethodSelect } from './MethodSelect'
+import { VarInput, VarSuggestContext, useRequestVars } from './VarInput'
 
 type Section = 'params' | 'headers' | 'body' | 'auth'
 
@@ -19,6 +20,7 @@ const BODY_TYPES: { v: BodyType; label: string }[] = [
 
 export function RequestBuilder({ tab }: { tab: Tab }): JSX.Element {
   const { patchReq, send, requestSave, scopesFor, settings, envs, globals, tree } = useApp()
+  const vars = useRequestVars(tab.nodeId ?? undefined)
   const [section, setSection] = useState<Section>('params')
   const r = tab.req
 
@@ -39,15 +41,16 @@ export function RequestBuilder({ tab }: { tab: Tab }): JSX.Element {
   )
 
   return (
+    <VarSuggestContext.Provider value={vars}>
     <div className="builder">
       <div className="urlbar">
         <MethodSelect className="method" value={r.method} onChange={(method) => patchReq(tab.id, { method })} />
-        <input
+        <VarInput
           className="url"
           placeholder="https://api.exemplo.com/recurso  ou  {{base_url}}/recurso"
           value={r.url}
           spellCheck={false}
-          onChange={(e) => patchReq(tab.id, { url: e.target.value })}
+          onChange={(url) => patchReq(tab.id, { url, params: paramsFromUrl(url, r.params) })}
         />
         <button className="primary" disabled={tab.sending} onClick={() => send(tab.id)} title="Ctrl/Cmd + Enter">
           {tab.sending ? 'Enviando…' : 'Enviar'}
@@ -71,7 +74,7 @@ export function RequestBuilder({ tab }: { tab: Tab }): JSX.Element {
       </div>
 
       <div className="section">
-        {section === 'params' && <KVEditor rows={r.params} onChange={(params) => patchReq(tab.id, { params })} />}
+        {section === 'params' && <KVEditor rows={r.params} onChange={(params) => patchReq(tab.id, { params, url: urlWithParams(r.url, params) })} />}
         {section === 'headers' && <KVEditor rows={r.headers} onChange={(headers) => patchReq(tab.id, { headers })} />}
         {section === 'body' && (
           <div className="stack">
@@ -84,12 +87,13 @@ export function RequestBuilder({ tab }: { tab: Tab }): JSX.Element {
               ))}
             </div>
             {(r.body.type === 'json' || r.body.type === 'xml' || r.body.type === 'text') && (
-              <textarea
+              <VarInput
+                multiline
                 className="editor"
                 spellCheck={false}
                 placeholder={r.body.type === 'json' ? '{ "chave": "{{valor}}" }' : ''}
                 value={r.body.raw}
-                onChange={(e) => patchReq(tab.id, { body: { ...r.body, raw: e.target.value } })}
+                onChange={(raw) => patchReq(tab.id, { body: { ...r.body, raw } })}
               />
             )}
             {(r.body.type === 'form-data' || r.body.type === 'urlencoded') && (
@@ -110,18 +114,18 @@ export function RequestBuilder({ tab }: { tab: Tab }): JSX.Element {
             {r.auth.type === 'bearer' && (
               <label>
                 Token
-                <input value={r.auth.token} placeholder="{{token}}" onChange={(e) => patchReq(tab.id, { auth: { ...r.auth, token: e.target.value } })} />
+                <VarInput value={r.auth.token} placeholder="{{token}}" spellCheck={false} onChange={(token) => patchReq(tab.id, { auth: { ...r.auth, token } })} />
               </label>
             )}
             {r.auth.type === 'basic' && (
               <>
                 <label>
                   Usuário
-                  <input value={r.auth.username} onChange={(e) => patchReq(tab.id, { auth: { ...r.auth, username: e.target.value } })} />
+                  <VarInput value={r.auth.username} spellCheck={false} onChange={(username) => patchReq(tab.id, { auth: { ...r.auth, username } })} />
                 </label>
                 <label>
                   Senha
-                  <input type="password" value={r.auth.password} onChange={(e) => patchReq(tab.id, { auth: { ...r.auth, password: e.target.value } })} />
+                  <VarInput type="password" value={r.auth.password} onChange={(password) => patchReq(tab.id, { auth: { ...r.auth, password } })} />
                 </label>
               </>
             )}
@@ -129,5 +133,6 @@ export function RequestBuilder({ tab }: { tab: Tab }): JSX.Element {
         )}
       </div>
     </div>
+    </VarSuggestContext.Provider>
   )
 }

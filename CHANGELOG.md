@@ -2,6 +2,15 @@
 
 Todas as mudanças relevantes do Rekest. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.2.3] - 2026-12-03
+
+### Adicionado
+- Autocompletar de variáveis: ao digitar `{{` na URL, nos valores de parâmetros/headers/form, no corpo e na autenticação, abre a lista de variáveis do ambiente ativo, da coleção e globais (↑/↓ para escolher, Enter/Tab para inserir, Esc para fechar)
+- URL e aba Parâmetros sincronizadas nos dois sentidos: digitar ou colar uma query string na URL preenche a tabela, e editar a tabela atualiza a URL (parâmetros desmarcados saem da URL e continuam na tabela)
+
+### Corrigido
+- Linhas extras (além das 4 padrão) somem ao serem apagadas por completo ou removidas no ✕
+
 ## [0.2.2] - 2026-12-03
 
 ### Adicionado

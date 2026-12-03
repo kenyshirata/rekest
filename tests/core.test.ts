@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { resolveText, buildScope } from '../src/shared/vars'
-import { buildPayload, appendQuery } from '../src/shared/payload'
+import { buildPayload, appendQuery, splitQuery, urlWithParams, paramsFromUrl } from '../src/shared/payload'
 import { ruleMatches } from '../src/shared/match'
 import { emptyRequest } from '../src/shared/types'
 import { fromPostman, toPostman } from '../src/shared/postman'
@@ -79,4 +79,35 @@ test('postman ida e volta', () => {
   const out = toPostman(col)
   assert.equal(out.item[0].item[0].request.method, 'POST')
   assert.throws(() => fromPostman({}))
+})
+
+test('splitQuery extrai parâmetros e preserva variáveis', () => {
+  const r = splitQuery('{{base_url}}/users?page=2&q=caf%C3%A9+com+leite&flag&token={{token}}#topo')
+  assert.equal(r.url, '{{base_url}}/users#topo')
+  assert.deepEqual(r.params.map((p) => [p.key, p.value]), [['page', '2'], ['q', 'café com leite'], ['flag', ''], ['token', '{{token}}']])
+  assert.deepEqual(splitQuery('http://a/b'), { url: 'http://a/b', params: [] })
+  assert.equal(splitQuery('http://a/b?x=%E0%A4%A').params[0].value, '%E0%A4%A')
+})
+
+test('URL e tabela de parâmetros sincronizam nos dois sentidos', () => {
+  const p = (key: string, value: string, enabled = true) => ({ key, value, enabled })
+  // URL → tabela: ativos substituídos na ordem, desativados preservados
+  const rows = paramsFromUrl('http://a/b?x=1&y=2', [p('x', '0'), p('off', 'z', false)])
+  assert.deepEqual(rows, [p('x', '1'), p('off', 'z', false), p('y', '2')])
+  assert.deepEqual(paramsFromUrl('http://a/b', rows), [p('off', 'z', false)])
+  // tabela → URL: só ativos, com escape mínimo e fragmento preservado
+  assert.equal(urlWithParams('{{base_url}}/b?old=1#h', [p('q', 'a&b c+d'), p('t', '{{token}}'), p('n', 'x', false), p('flag', '')]), '{{base_url}}/b?q=a%26b c%2Bd&t={{token}}&flag#h')
+  assert.equal(urlWithParams('http://a/b?x=1', []), 'http://a/b')
+})
+
+test('buildPayload não duplica a query que já está na URL', () => {
+  const req = { ...emptyRequest(), url: 'http://a/b?x=1', params: [{ key: 'x', value: '1', enabled: true }] }
+  assert.equal(buildPayload(req, []).payload.url, 'http://a/b?x=1')
+  // URL com query e sem tabela (dados antigos): a query da URL vale
+  assert.equal(buildPayload({ ...emptyRequest(), url: 'http://a/b?y=2' }, []).payload.url, 'http://a/b?y=2')
+  // ida e volta: valor com & e + chega codificado corretamente
+  const rows = [{ key: 'q', value: 'a&b+c', enabled: true }]
+  const url = urlWithParams('http://a/b', rows)
+  assert.deepEqual(paramsFromUrl(url, []).map((r) => r.value), ['a&b+c'])
+  assert.equal(buildPayload({ ...emptyRequest(), url, params: rows }, []).payload.url, 'http://a/b?q=a%26b%2Bc')
 })

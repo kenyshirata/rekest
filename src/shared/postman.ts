@@ -31,7 +31,7 @@ function convertRequest(item: any): RequestModel {
   if (typeof r.url === 'string') req.url = r.url
   else if (r.url) {
     const raw: string = r.url.raw ?? ''
-    req.url = raw.split('?')[0]
+    req.url = raw
     req.params = toKV(r.url.query)
   }
   req.headers = toKV(r.header)

@@ -215,3 +215,15 @@ pre.code.small { max-height: 140px; overflow: auto; background: var(--bg2); bord
 .about-info dd { margin: 0; }
 .about-info a { color: var(--accent); }
 .welcome .about-icon { width: 88px; height: 88px; }
+
+/* autocompletar de {{variáveis}} */
+.var-menu { position: fixed; z-index: 1000; width: 330px; max-height: 280px; overflow-y: auto; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.35); padding: 4px; font-size: 13px; }
+.var-item { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 5px; cursor: pointer; }
+.var-item.hi { background: var(--hover); }
+.var-item.inactive { opacity: .55; }
+.var-name { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; color: var(--accent); }
+.var-value { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.var-source { color: var(--muted); font-size: 11px; border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+.var-empty { padding: 8px; color: var(--muted); }
+.var-foot { border-top: 1px solid var(--border); margin-top: 4px; padding: 7px 8px 4px; color: var(--accent); cursor: pointer; font-size: 12px; }
+.var-foot:hover { text-decoration: underline; }
